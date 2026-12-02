@@ -50,7 +50,11 @@ function M.send(opts, text, callback)
 	end
 	local dir = opts.inject_dir or (uv.os_homedir() .. "/.dsh-tui/inject")
 	local file = dir .. "/servers.json"
-	local frame = vim.json.encode({ type = "prompt.append", text = text }) .. "\n"
+	local ok, json = pcall(vim.json.encode, { type = "prompt.append", text = text })
+	if not ok then
+		return reply("Could not encode draft text")
+	end
+	local frame = json .. "\n"
 	local timer, timer_err = uv.new_timer()
 	if not timer then
 		return reply(timer_err)
@@ -77,6 +81,9 @@ function M.send(opts, text, callback)
 		if done then
 			return
 		end
+		if opts.is_live and not opts.is_live() then
+			return finish(writing and "DSH exited during write; delivery unknown" or "DSH session has exited")
+		end
 		if uv.hrtime() >= deadline then
 			return finish(writing and "DSH write timed out; delivery unknown" or last_error or "No matching DSH session")
 		end
@@ -101,6 +108,9 @@ function M.send(opts, text, callback)
 			if connect_err then
 				last_error = "DSH socket connection failed: " .. connect_err
 				return close_pipe() -- safe to retry: no write attempted
+			end
+			if opts.is_live and not opts.is_live() then
+				return finish("DSH session has exited")
 			end
 			writing = true
 			local req, write_err = pipe:write(frame, finish)

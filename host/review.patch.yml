@@ -1,0 +1,14 @@
+# Used only by this one process. Keep the profile's DSH model adapters,
+# not the stock stdin-consuming agent runner. No agent session is created.
+- id: headless-runner
+  disabled: true
+- id: headless-startup
+  disabled: true
+- id: sandbox-policy
+  inject: []
+  config:
+    mode: read-only
+    workspaceRoot: !!js process.cwd()
+- insert:
+    - id: nvim-model-request
+      name: ./model.mjs
