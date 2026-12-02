@@ -71,7 +71,32 @@ function M.open(root)
 	end
 	local win = vim.fn.bufwinid(s.buf)
 	if win == -1 then
-		vim.cmd("botright vertical sbuffer " .. s.buf)
+		local api = vim.api
+		local function layout()
+			local cols, rows = vim.o.columns, math.max(1, vim.o.lines - vim.o.cmdheight)
+			local width = math.max(1, math.min(cols - 2, math.floor(cols * 0.88)))
+			local height = math.max(1, math.min(rows - 2, math.floor(rows * 0.82)))
+			return {
+				relative = "editor", width = width, height = height,
+				row = math.max(0, math.floor((rows - height - 2) / 2)),
+				col = math.max(0, math.floor((cols - width - 2) / 2)),
+				style = "minimal", border = "rounded", title = " DSH Chat ", title_pos = "center",
+				footer = " F6 hide ", footer_pos = "right",
+			}
+		end
+		win = api.nvim_open_win(s.buf, true, layout())
+		local resize = api.nvim_create_autocmd("VimResized", {
+			callback = function()
+				if api.nvim_win_is_valid(win) then api.nvim_win_set_config(win, layout()) end
+			end,
+		})
+		api.nvim_create_autocmd("WinClosed", {
+			pattern = tostring(win), once = true,
+			callback = function() api.nvim_del_autocmd(resize) end,
+		})
+		vim.keymap.set({ "t", "n" }, "<F6>", function()
+			api.nvim_win_hide(api.nvim_get_current_win())
+		end, { buffer = s.buf, desc = "Hide DSH chat" })
 	else
 		vim.api.nvim_set_current_win(win)
 	end
