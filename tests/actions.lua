@@ -9,7 +9,9 @@ api.nvim_buf_set_lines(buf, 0, -1, false, { "a汉🙂z", "next" })
 local ctx = { buf = buf, first = 1, last = 1, has_diagnostics = true, visual = false }
 local menu, picked
 vim.ui.select = function(items, opts, choose)
-	assert(opts.kind == "codeaction")
+	-- Pickers may reserve 'codeaction' for native LSP action/context pairs.
+	assert(opts.kind ~= "codeaction")
+	for _, item in ipairs(items) do assert(opts.format_item(item) == item.label) end
 	menu = { items = items, choose = choose }
 end
 local function show()

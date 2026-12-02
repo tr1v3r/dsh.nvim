@@ -143,7 +143,7 @@ function M.open(ctx, dispatch)
 		end
 		items[#items + 1] = { label = "DSH: Ask about this code…", kind = "chat" }
 		vim.ui.select(items, {
-			prompt = "Code actions:", kind = "codeaction", format_item = function(item) return item.label end,
+			prompt = "Code actions:", kind = "dsh_actions", format_item = function(item) return item.label end,
 		}, function(item)
 			if not item or not valid() then return end
 			if item.kind then dispatch(item.kind) else run(item, valid) end
