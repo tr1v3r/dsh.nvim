@@ -14,7 +14,9 @@ function M.capture(root)
 	end
 	local mode = vim.fn.mode()
 	local visual = mode == "v" or mode == "V" or mode == "\22"
-	local first, last = vim.fn.line("."), vim.fn.line(".")
+	-- During startup a populated window can still report cursor line zero.
+	local row = math.max(1, math.min(vim.fn.line("."), vim.api.nvim_buf_line_count(buf)))
+	local first, last = row, row
 	if visual then
 		local anchor = vim.fn.line("v")
 		first, last = math.min(first, anchor), math.max(last, anchor)
